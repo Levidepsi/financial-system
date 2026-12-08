@@ -92,7 +92,7 @@ The cutoff must remain fixed. If a legitimate customer was created during an inc
 
 ## Recovery and operational notes
 
-- If activation succeeds but the response or automatic login fails, the user logs in normally. A reused cookie shows “Already Used”; it cannot create a second account. Existing credentials are never overwritten by activation.
+- After activation, the registration form closes and the page instructs the customer to check their welcome email for the login link. The email opens normal email/password login; it is not an email-verification or passwordless activation token. If email sending fails, the success page provides direct login guidance. A reused cookie shows “Already Used”; it cannot create a second account. Existing credentials are never overwritten by activation.
 - A 24-hour-expired cookie stays expired. A fresh browser can start again because the URL is intentionally public; this is not purchase verification.
 - Existing sessions older than seven days may require one fresh login when enforcement begins. Entitlements remain permanent.
 - Account pages and API responses use `no-store, private`. The new service worker removes old caches and never caches the protected dashboard. Offline visitors see a reconnect page; this does not implement offline account syncing.

@@ -18,7 +18,7 @@ async function api(route, body, session) {
   if (!response.ok) { const error = new Error(result.error || "Please try again."); error.status = response.status; throw error; }
   return result;
 }
-function authView() { $("#purchase-section").hidden = true; $("#auth-section").hidden = false; }
+function authView() { $("#purchase-section").hidden = true; $("#auth-section").hidden = false; const marketing = $("#home-marketing"); if (marketing) marketing.hidden = true; }
 function activationView(state) {
   activationState = state;
   authView();
@@ -28,6 +28,7 @@ function activationView(state) {
   $("#access-password").autocomplete = "new-password";
   $("#access-submit").textContent = "Activate lifetime access";
   const states = {
+    complete: ["Your lifetime access is ready", "Your account has been activated. You do not need to register again. Log in with your email and password."],
     ready: ["Activate your Perfi account", "Create your account once, then log in anytime. Your activation session is available for 24 hours."],
     used: ["Already Used", "This activation session has already created an account. Log in with your email and password; you do not need to activate again."],
     expired: ["Activation session expired", "This activation session has expired and cannot be renewed by refreshing. If you already registered, log in. Otherwise, reopen your delivery link in a fresh browser session."],
@@ -64,7 +65,8 @@ form.addEventListener("submit", event => {
     if (page === "activate") {
       if (credentials.password !== $("#access-confirm").value) throw new Error("Passwords do not match.");
       status.textContent = "Activating your lifetime access…";
-      try { await api("activation/register", { ...credentials, confirmPassword: $("#access-confirm").value }); }
+      let result;
+      try { result = await api("activation/register", { ...credentials, confirmPassword: $("#access-confirm").value }); }
       catch (error) {
         if ([409, 410].includes(error.status)) {
           const session = await api("activation/session");
@@ -72,7 +74,12 @@ form.addEventListener("submit", event => {
         }
         throw error;
       }
-      status.textContent = "Lifetime access activated. Signing you in…";
+      form.reset();
+      activationView("complete");
+      status.textContent = result.notification === "sent"
+        ? "Check your email for your login link. Please also check your spam folder."
+        : "Your account is active, but we couldn’t send the welcome email. You can log in using the link below.";
+      return;
     } else status.textContent = "Signing in…";
     const { data, error } = await client.auth.signInWithPassword(credentials);
     if (error) throw error;
@@ -116,8 +123,8 @@ async function initialize() {
     const response = await fetch("/api/config", { cache: "no-store" });
     if (!response.ok) throw new Error("Account services are unavailable. Please try again.");
     config = await response.json();
-    if (config.productUrl) { $("#purchase-link").href = config.productUrl; $("#purchase-link").hidden = false; }
-    else $("#purchase-unavailable").hidden = false;
+    // Checkout intentionally remains disabled until merchant approval and verified integration.
+    $("#purchase-link").hidden = true;
     if (!config.configured) throw new Error("Sign-in is being configured. Please try again later.");
     client = createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     const { data, error } = await client.auth.getSession();

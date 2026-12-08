@@ -29,14 +29,14 @@ test("new customer sees purchase price, demo, and existing-account login on mobi
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("activation validates confirmation, registers once and logs in to the dashboard", async ({ page, context }) => {
+test("activation closes registration and shows the email login instruction", async ({ page, context }) => {
   await setup(context, "activate");
   let registrations = 0;
   await context.route("**/api/activation/register", handler => {
     registrations++;
     const body = handler.request().postDataJSON();
     expect(body.password).toBe(body.confirmPassword);
-    return handler.fulfill({ status: 201, json: { activated: true } });
+    return handler.fulfill({ status: 201, json: { activated: true, notification: "sent" } });
   });
   await page.goto("/activate");
   await page.locator("#access-email").fill("member@example.com");
@@ -47,7 +47,13 @@ test("activation validates confirmation, registers once and logs in to the dashb
   expect(registrations).toBe(0);
   await page.locator("#access-confirm").fill("password-123");
   await page.getByRole("button", { name: "Activate lifetime access" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator("#access-form")).toBeHidden();
+  await expect(page.locator("#auth-status")).toContainText("Check your email for your login link");
+  await expect(page.getByRole("heading", { name: "Your lifetime access is ready" })).toBeVisible();
+  await context.route("**/api/activation/session", handler => handler.fulfill({ json: { state: "used" } }));
+  await page.reload();
+  await expect(page.locator("#access-form")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Already Used" })).toBeVisible();
   expect(registrations).toBe(1);
 });
 

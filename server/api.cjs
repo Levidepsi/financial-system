@@ -1,4 +1,5 @@
 const { createClient } = require("@supabase/supabase-js");
+const { createPayPal, configured: paypalConfigured } = require("./paypal.cjs");
 const { HttpError, validateTransactions } = require("./validation.cjs");
 const CategoryPolicy = require("../category-policy.js");
 const { loginEmail } = require("./login-email.cjs");
@@ -80,6 +81,7 @@ function createHandler({ env = process.env, db: providedDb, fetch: sendRequest =
     return result(await database().from("monea_accounts").select("*").eq("user_id", userId).single());
   }
   const access = createAccess({ env, database, sendRequest });
+  const paypal = createPayPal({ env, database, fetcher: sendRequest });
   return async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store, private");
     res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -92,11 +94,23 @@ function createHandler({ env = process.env, db: providedDb, fetch: sendRequest =
         await access.page(req, res, route.slice(5));
         return;
       }
+      if (route === "paypal/create" || route === "paypal/capture") {
+        if (req.method !== "POST") throw new HttpError(405, "Method not allowed.");
+        if (!req.headers.origin || !hasTrustedOrigin(req, env)) throw new HttpError(403, "Unrecognized request origin.");
+        const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
+        if (!token) throw new HttpError(401, "Log in before purchasing.");
+        const { data: auth, error } = await database().auth.getUser(token);
+        if (error || !auth?.user) throw new HttpError(401, "Invalid login session.");
+        const body = await jsonBody(req);
+        const output = route === "paypal/create" ? await paypal.create(auth.user, body.plan) : await paypal.capture(auth.user, body.orderId);
+        res.end(JSON.stringify(output));
+        return;
+      }
       if (route.startsWith("billing/") || route.startsWith("stripe/")) {
         throw new HttpError(410, "Perfi uses a one-time purchase through Raket PH. In-app subscriptions and billing are disabled.");
       }
       if (route === "config" && req.method === "GET") {
-        res.end(JSON.stringify({ configured: authConfigured(), billingConfigured: billingConfigured(),
+        res.end(JSON.stringify({ configured: authConfigured(), billingConfigured: billingConfigured(), paypalConfigured: paypalConfigured(env),
           accessEnabled: accessEnabled(env), productUrl: productUrl(env),
           supabaseUrl: authConfigured() ? env.SUPABASE_URL : null,
           supabaseAnonKey: authConfigured() ? env.SUPABASE_ANON_KEY : null }));

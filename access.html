@@ -2,25 +2,36 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Perfi: one-time purchase, lifetime access to your personal finance dashboard.">
+  <meta name="description" content="Perfi helps you track income, expenses, budgets, and savings in one personal finance workspace.">
   <title>Welcome to Perfi</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/access.css">
+  <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/access.css"><link rel="stylesheet" href="/marketing.css">
   <script src="/access.js" defer></script>
 </head>
 <body data-page="home">
   <a class="skip-link" href="#access-content">Skip to content</a>
   <header class="access-header"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 17.5V11m7 6.5v-11m7 11V3.5" /></svg></span>Perfi</a></header>
+  <nav class="marketing-nav" aria-label="Explore Perfi"><a href="/about.html">About</a><a href="/features.html">Features</a><a href="/pricing.html">Pricing</a><a href="/contact.html">Support</a><a href="/login">Log in</a></nav>
   <main class="access-page" id="access-content">
     <section id="purchase-section" class="access-card">
-      <p class="section-kicker">One-time purchase · Lifetime access</p>
-      <h1>Unlock Your Financial Dashboard</h1>
-      <p class="access-description">Bring your income, expenses, savings, and budgets together. Get a clearer view of your money with Perfi.</p>
-      <p class="access-price">₱299 <span>once, for lifetime access</span></p>
-      <p>No monthly subscriptions. Existing Perfi users already have complimentary lifetime access.</p>
-      <div class="access-actions"><a id="purchase-link" class="primary-button" hidden>Purchase on Raket PH</a><a class="secondary-button" href="/about.html">Watch Demo</a></div>
-      <p id="purchase-unavailable" hidden>The purchase link is being prepared. Please check back soon.</p>
-      <a class="text-button" href="/login">Already Have an Account? Login</a>
+      <p class="section-kicker">Personal finance, made clearer</p>
+      <h1>Know where your money goes.</h1>
+      <p class="access-description">Track your income, expenses, savings, and budgets in one personal finance workspace. Build better financial habits with a clearer view of everyday spending.</p>
+      <div class="access-actions"><a class="primary-button" href="/features.html">Explore features</a><a class="secondary-button" href="/pricing.html">View planned pricing</a></div>
+      <p class="marketing-small">Perfi is personal finance tracking software, not a bank or investment adviser. Paid checkout is not yet available.</p>
+      <a class="text-button" href="/login">Already have an account? Log in</a>
+      <p id="purchase-unavailable" hidden>Checkout is not yet available.</p>
+      <a id="purchase-link" hidden aria-hidden="true"></a>
+    </section>
+    <section class="marketing-content" aria-label="Why Perfi" id="home-marketing">
+      <div class="marketing-heading"><p class="section-kicker">A simpler way to stay on top</p><h2>Everyday money management, in one place</h2><p>Designed to help you understand your finances without complicated spreadsheets.</p></div>
+      <div class="marketing-features">
+        <article><span aria-hidden="true">↗</span><h3>Income &amp; expenses</h3><p>Record money coming in and going out, and review your activity.</p></article>
+        <article><span aria-hidden="true">◫</span><h3>Budgets</h3><p>Organize spending around categories and stay mindful of your limits.</p></article>
+        <article><span aria-hidden="true">◎</span><h3>Savings overview</h3><p>See your savings alongside your other financial records.</p></article>
+      </div>
+      <div class="marketing-panel"><div><p class="section-kicker">See how it works</p><h2>Explore the Perfi experience</h2><p>Review the feature overview and access your existing account. A verified live demo can be added when available.</p><a class="primary-button" href="/features.html">See Perfi features</a></div><div class="marketing-preview" aria-label="Illustrative layout, not a live account screenshot"><span>ILLUSTRATIVE PREVIEW</span><strong>Personal overview</strong><div class="marketing-preview-bar"></div><div class="marketing-preview-bar short"></div><div class="marketing-preview-boxes"><i></i><i></i><i></i></div></div></div>
+      <div class="marketing-heading"><h2>Simple pricing, with no surprise renewals</h2><p>We're preparing Free, Annual, and Founder's Lifetime access options. Payments are not open yet.</p><a class="secondary-button" href="/pricing.html">Compare plans</a></div>
     </section>
     <section id="auth-section" class="access-card" hidden>
       <p class="section-kicker">Your Perfi account</p><h1 id="auth-title">Welcome back</h1>
@@ -46,6 +57,6 @@
       <p><a class="text-button" href="/login">Already activated? Log in</a></p>
       <p><a class="text-button" href="/">Back to Perfi</a></p>
     </section>
-  </main>
+  </main><footer style="text-align:center;padding:22px;font-size:13px"><a href="/about.html">About</a> · <a href="/features.html">Features</a> · <a href="/pricing.html">Pricing</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/refunds.html">Refunds</a> · <a href="/contact.html">Contact</a></footer>
 </body>
 </html>

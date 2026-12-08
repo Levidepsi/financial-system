@@ -127,6 +127,7 @@ function createAccess({ env, database, sendRequest = fetch }) {
       if (["email_exists", "user_already_exists"].includes(error.code)) throw new HttpError(409, "An account already exists for this email. Log in instead.");
       throw new HttpError(503, "Registration could not finish. Your activation session is still available; try again.");
     }
+    let notification = "unavailable";
     if (env.RESEND_API_KEY && data?.user) {
       try {
         const response = await sendRequest("https://api.resend.com/emails", {
@@ -134,13 +135,15 @@ function createAccess({ env, database, sendRequest = fetch }) {
             "Idempotency-Key": `perfi-welcome/${data.user.id}` },
           body: JSON.stringify({ from: env.LOGIN_EMAIL_FROM || "Perfi <login@perfi.asia>", to: [email],
             subject: "Welcome to Perfi — Your Lifetime Access Is Ready",
+            html: '<div style="font-family:Arial,sans-serif;color:#17211b;line-height:1.7;max-width:560px;margin:auto;padding:28px"><h2 style="color:#1c5c45">Perfi</h2><h1>Welcome to Perfi!</h1><p>Your account has been successfully activated. You now have lifetime access to your personal finance dashboard.</p><p>Use your email and password to log in. You do not need to activate again.</p><p><a href="https://perfi.asia/login" style="display:inline-block;padding:12px 22px;background:#1c5c45;color:white;border-radius:10px;text-decoration:none">Log in to Perfi</a></p><p>Thank you for choosing Perfi!</p></div>',
             text: "Welcome to Perfi!\n\nYour account has been successfully activated.\n\nYou now have lifetime access to your personal finance dashboard.\n\nYou can log in anytime at https://perfi.asia/login.\n\nThank you for choosing Perfi!" }),
           signal: AbortSignal.timeout(5000),
         });
-        if (!response.ok) console.warn("Activation welcome email rejected:", response.status);
+        if (response.ok) notification = "sent";
+        else console.warn("Activation welcome email rejected:", response.status);
       } catch { console.warn("Activation welcome email unavailable; lifetime access is active."); }
     }
-    return { activated: true, redirect: "/dashboard" };
+    return { activated: true, notification, loginUrl: "/login" };
   }
   async function page(req, res, name) {
     if (!["home", "login", "activate", "dashboard"].includes(name)) throw new HttpError(404, "Page not found.");
