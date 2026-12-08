@@ -1,0 +1,4 @@
+# Sandbox-only safety update
+Production checkout is deliberately disabled in code. The revised 005 migration is intended for the current database with the three empty payment tables and one founder counter already created. Back up first; review and execute the revised file once. It does not replace perfi_authorize. Sandbox payments cannot grant dashboard access through that function. Use only a dedicated test account, never an existing customer. Preview environment variables must use sandbox credentials. No live payments are supported by this patch.
+
+Remaining work: public registration and checkout UI, pre-capture founder reservation (including recovery of ambiguous captures), verified webhook and refund handling, live authorization and end-to-end tests. The existing API endpoints require an authenticated Supabase bearer token. The pricing page remains Coming soon. Do not deploy this as a completed checkout. SQL has not been executed against a database.
