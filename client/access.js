@@ -141,9 +141,14 @@ async function initialize() {
       $("#access-logout").hidden = false;
       try { await enter(data.session); return; }
       catch (error) {
-        if (error.status === 401) await client.auth.signOut({ scope: "local" });
-        else if (error.status === 403) { authView(); form.hidden = true; status.textContent = error.message; return; }
-        else throw error;
+        if (![401, 403].includes(error.status)) throw error;
+        // A remembered session must not prevent signing in with another account.
+        await client.auth.signOut({ scope: "local" });
+        $("#access-logout").hidden = true;
+        if (page === "login") {
+          form.hidden = false;
+          status.textContent = "Your saved session could not access the dashboard. Please log in again. If you purchased Perfi, use your activated account.";
+        }
       }
     }
     if (page === "activate" && config.accessEnabled) activationView((await api("activation/session")).state);

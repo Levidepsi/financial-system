@@ -309,7 +309,8 @@ async function saveTransactions(transactions, extraCategories = []) {
         const category = categories.find((candidate) => candidate.type === item.type && candidate.name.toLowerCase() === item.category.toLowerCase());
         return category ? { ...item, category: category.name } : item;
       });
-      const serialized = JSON.stringify({ transactions: canonicalTransactions, categories });
+      const stored = expectedSnapshot ? JSON.parse(expectedSnapshot) : null;
+      const serialized = JSON.stringify({ transactions: canonicalTransactions, categories, carriedMonths: stored?.carriedMonths || [] });
       localStorage.setItem(STORAGE_KEY, serialized);
       localSnapshot = serialized;
       state.transactions = canonicalTransactions;
@@ -397,16 +398,7 @@ function balanceFromTotals(totals) {
 }
 
 function getMonthlyTotals(monthKey = state.selectedMonth) {
-  const totals = getTotals(transactionsForMonth(monthKey));
-  let incomeSourceMonth = null;
-  if (totals.income === 0) {
-    incomeSourceMonth = state.transactions
-      .filter((transaction) => transaction.type === "income" && transaction.date.slice(0, 7) < monthKey)
-      .map((transaction) => transaction.date.slice(0, 7))
-      .sort().at(-1) ?? null;
-    if (incomeSourceMonth) totals.income = getTotals(transactionsForMonth(incomeSourceMonth)).income;
-  }
-  return { ...totals, incomeSourceMonth };
+  return getTotals(transactionsForMonth(monthKey));
 }
 
 function percentChange(current, previous) {
@@ -444,9 +436,6 @@ function renderSummary() {
   elements.formula.textContent = state.balanceVisible
     ? `${formatCurrency.format(totals.income)} income − ${formatCurrency.format(totals.savings)} savings`
     : "Income minus savings and expenses";
-  if (state.balanceVisible && totals.incomeSourceMonth) {
-    elements.formula.textContent += ` · Using income from ${monthLabel(totals.incomeSourceMonth)} until income is recorded this month`;
-  }
   elements.count.textContent = transactionsForMonth().length;
 
   elements.balanceTrend.classList.remove("negative", "neutral");
@@ -1040,7 +1029,6 @@ function exportSelectedMonth() {
     [],
     ["Monthly summary", "Amount (PHP)"],
     ["Gross income", totals.income],
-    ...(totals.incomeSourceMonth ? [["Income retained from", monthLabel(totals.incomeSourceMonth)]] : []),
     ["Savings", totals.savings],
     ["Expenses", totals.expense],
     ["Remaining balance", balanceFromTotals(totals)],
@@ -1245,6 +1233,48 @@ function refreshSharedData() {
 }
 
 let displayedIdentity = "guest";
+const initializedMonths = new Set();
+async function carryForwardCurrentMonth() {
+  const account = window.MoneaAccount;
+  if (!account || !["guest", "account"].includes(account.mode)) return;
+  const key = `${account.identity}:${currentMonth}`;
+  if (initializedMonths.has(key)) return;
+  initializedMonths.add(key);
+  try {
+    if (account.mode === "account") {
+      await account.carryForward(currentMonth);
+    } else {
+      const persist = () => {
+        if (account.mode !== "guest") return;
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const stored = raw ? JSON.parse(raw) : null;
+        const transactions = stored ? normalizeTransactionList(Array.isArray(stored) ? stored : stored.transactions) : state.transactions;
+        if (!transactions) throw new Error("Saved transactions could not be read.");
+        const carriedMonths = stored?.carriedMonths || [];
+        if (carriedMonths.includes(currentMonth)) return;
+        const previous = offsetMonth(currentMonth, -1);
+        const copies = transactions.some(item => item.date.startsWith(currentMonth)) ? []
+          : transactions.filter(item => item.date.startsWith(previous)).map(item => ({
+            ...item, id: crypto.randomUUID(), date: `${currentMonth}-01`, paid: false,
+          }));
+        const categories = CategoryPolicy.merge(state.categories, CategoryPolicy.fromTransactions(transactions));
+        const serialized = JSON.stringify({ transactions: [...transactions, ...copies], categories,
+          carriedMonths: [...carriedMonths, currentMonth] });
+        localStorage.setItem(STORAGE_KEY, serialized);
+        localSnapshot = serialized;
+        state.transactions = [...transactions, ...copies];
+        state.categories = categories;
+      };
+      if (navigator.locks) await navigator.locks.request("monea-local-transactions", persist);
+      else persist();
+      refreshSharedData();
+    }
+    renderAll();
+  } catch (error) {
+    initializedMonths.delete(key);
+    showToast("Monthly transactions could not be copied", error.message || "Please reload to try again.");
+  }
+}
 document.addEventListener("monea:account", (event) => {
   const { mode, account, user } = event.detail;
   const nextIdentity = user?.id || "guest";
@@ -1269,7 +1299,9 @@ document.addEventListener("monea:account", (event) => {
     updateSyncIndicator(mode === "loading" ? "Loading account…" : mode === "account" ? "Saved to account" : "Saved on this device");
   }
   renderAll();
-  if (mode === "account") offerGuestMigration();
+  if (mode === "guest" || mode === "account") void carryForwardCurrentMonth().then(() => {
+    if (mode === "account") offerGuestMigration();
+  });
 });
 
 renderCategoryOptions();

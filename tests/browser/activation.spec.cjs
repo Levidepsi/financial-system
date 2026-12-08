@@ -77,3 +77,37 @@ test("returning user logs in without activation", async ({ page, context }) => {
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 });
+
+for (const rejection of [401, 403]) {
+  test(`rejected remembered session (${rejection}) leaves login available`, async ({ page, context }) => {
+    await setup(context, "login");
+    await context.addInitScript(() => {
+      if (sessionStorage.getItem("seeded-session")) return;
+      sessionStorage.setItem("seeded-session", "true");
+      localStorage.setItem("sb-example-auth-token", JSON.stringify({
+        access_token: "remembered-token", refresh_token: "refresh", token_type: "bearer",
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        user: { id: "11111111-1111-4111-8111-111111111111", email: "old@example.com", aud: "authenticated" },
+      }));
+    });
+    let attempts = 0;
+    await context.route("**/api/auth/session", handler => {
+      attempts++;
+      return handler.request().headers().authorization === "Bearer remembered-token"
+        ? handler.fulfill({ status: rejection, json: { error: "Lifetime access is required." } })
+        : handler.fulfill({ json: { access: "lifetime" } });
+    });
+    await page.goto("/login");
+    await expect(page.locator("#auth-status")).toContainText("Please log in again");
+    await expect(page.locator("#access-form")).toBeVisible();
+    await expect(page.locator("#access-logout")).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem("sb-example-auth-token"))).toBeNull();
+    await page.reload();
+    await expect(page.locator("#access-form")).toBeVisible();
+    await page.locator("#access-email").fill("member@example.com");
+    await page.locator("#access-password").fill("password-123");
+    await page.getByRole("button", { name: "Log in", exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    expect(attempts).toBe(2);
+  });
+}

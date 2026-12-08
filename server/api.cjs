@@ -161,7 +161,7 @@ function createHandler({ env = process.env, db: providedDb, fetch: sendRequest =
         }
         return;
       }
-      const allowed = { account: "GET", transactions: "PUT", categories: "POST", "reports/history": "GET", "auth/login-notification": "POST",
+      const allowed = { account: "GET", transactions: "PUT", "transactions/carry-forward": "POST", categories: "POST", "reports/history": "GET", "auth/login-notification": "POST",
         "auth/session": "POST", "auth/activity": "POST", "auth/logout": "POST" };
       if (!Object.hasOwn(allowed, route)) throw new HttpError(404, "Not found.");
       if (req.method !== allowed[route]) { res.setHeader("Allow", allowed[route]); throw new HttpError(405, "Method not allowed."); }
@@ -236,6 +236,14 @@ function createHandler({ env = process.env, db: providedDb, fetch: sendRequest =
         }));
       } else if (route === "reports/history") {
         payload = { transactions: account.transactions };
+      } else if (route === "transactions/carry-forward") {
+        const body = await jsonBody(req);
+        // Allow the client's current month across time zones at month boundaries.
+        const allowedMonths = [-1, 0, 1].map(days => new Date(Date.now() + days * 86400000).toISOString().slice(0, 7));
+        if (!allowedMonths.includes(body?.month) || !Number.isSafeInteger(body?.revision) || body.revision < 0) throw new HttpError(400, "Invalid month or revision.");
+        payload = result(await database().rpc("monea_carry_forward", {
+          p_user_id: user.id, p_revision: body.revision, p_month: body.month,
+        }));
       } else if (route === "transactions") {
         const body = await jsonBody(req);
         if (!Number.isSafeInteger(body?.revision) || body.revision < 0) throw new HttpError(400, "Invalid revision.");

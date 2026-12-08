@@ -104,6 +104,7 @@ window.MoneaAccount = {
   open() { dialog.showModal(); },
   refresh,
   save(transactions) { return window.MoneaAccount.mutate("transactions", "PUT", { transactions }); },
+  carryForward(month) { return window.MoneaAccount.mutate("transactions/carry-forward", "POST", { month }); },
   createCategory(category) { return window.MoneaAccount.mutate("categories", "POST", category); },
   historyReport() { return request("reports/history"); },
   async mutate(path, method, body) {
