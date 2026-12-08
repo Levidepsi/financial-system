@@ -12,6 +12,7 @@ async function buildApp() {
     cp(path.join(root, "public"), path.join(output, "public"), { recursive: true }),
     ...["offline.html", "public-pages.css", "marketing.css", "features.html", "contact.html", "privacy.html", "terms.html", "refunds.html", "access.css", "about.html", "about.css", "about.js", "pricing.html", "category-policy.js", "app.js", "perfi-extras.js", "styles.css", "favicon.svg", "manifest.webmanifest", "service-worker.js"]
       .map((file) => copyFile(path.join(root, file), path.join(output, file))),
+    build({ entryPoints: [path.join(root, "client/checkout.js")], outfile: path.join(output, "checkout.js"), bundle: true, minify: true, platform: "browser", target: ["es2022"] }),
     build({
       entryPoints: [path.join(root, "client/access.js")],
       outfile: path.join(output, "access.js"), bundle: true, minify: true, platform: "browser", target: ["es2022"],
